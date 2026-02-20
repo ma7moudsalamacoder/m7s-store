@@ -1,0 +1,9 @@
+{
+    "Core": true,
+    "Identity": true,
+    "Catalog": true,
+    "Commerce": true,
+    "Subscription": true,
+    "Support": true,
+    "Admin": true
+}

@@ -1,0 +1,85 @@
+version: "3.8"
+
+# ─────────────────────────────────────────────
+#  m7s Dev Store — Laravel v11.48.0
+#  Stack: Nginx + PHP-FPM 8.3 + MySQL 8.4 + Mailpit
+# ─────────────────────────────────────────────
+
+services:
+
+  # ── MySQL ──────────────────────────────────
+  db:
+    image: mysql:8.4
+    container_name: m7s-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: m7s
+      MYSQL_USER: m7suser
+      MYSQL_PASSWORD: m7spass
+    volumes:
+      - m7s_db_data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+
+  # ── Mailpit ────────────────────────────────
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: m7s-mailpit
+    restart: always
+    ports:
+      - "8025:8025"   # Web UI
+      - "1025:1025"   # SMTP
+
+  # ── PHP-FPM 8.3 ────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        UID: 501
+        GID: 1000
+    user: "501:1000"
+    container_name: m7s-app
+    restart: always
+    depends_on:
+      - db
+      - mailpit
+    volumes:
+      - ./m7s-laravel:/var/www/html/m7s
+    environment:
+      APP_NAME: "m7s Dev Store"
+      APP_ENV: local
+      APP_DEBUG: "true"
+
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: m7s
+      DB_USERNAME: m7suser
+      DB_PASSWORD: m7spass
+
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: null
+      MAIL_PASSWORD: null
+      MAIL_ENCRYPTION: null
+      MAIL_FROM_ADDRESS: "noreply@m7s.local"
+      MAIL_FROM_NAME: "m7s Dev Store"
+
+  # ── Nginx ──────────────────────────────────
+  nginx:
+    image: nginx:stable-alpine
+    container_name: m7s-nginx
+    restart: always
+    depends_on:
+      - app
+    ports:
+      - "8090:80"
+    volumes:
+      - ./m7s-laravel:/var/www/html/m7s:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  m7s_db_data:
